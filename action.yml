@@ -1,0 +1,71 @@
+name: "Onived CVE & SBOM Triage"
+description: "Prioritize CVEs and SBOM findings (CycloneDX, Trivy, Grype) by CISA KEV, EPSS, Public PoCs, and Exploit-Chain Cutoff Leverage."
+author: "Abhishek Rai <abhishek@onived.org>"
+branding:
+  icon: "shield"
+  color: "orange"
+
+inputs:
+  cves:
+    description: "Comma or space-separated CVE IDs (e.g. CVE-2026-34197,CVE-2026-154418)"
+    required: false
+    default: ""
+  file:
+    description: "Path to a plain-text file containing CVE IDs"
+    required: false
+    default: ""
+  sbom:
+    description: "Path to CycloneDX, Trivy, Grype, or SPDX JSON output"
+    required: false
+    default: ""
+  fail-on-kev:
+    description: "Fail the workflow step if any matched CVE is in CISA KEV (true/false)"
+    required: false
+    default: "false"
+  fail-min-score:
+    description: "Fail if any CVE reaches this triage score threshold (1-100, 0 disables)"
+    required: false
+    default: "0"
+  write-summary:
+    description: "Append Markdown report to GitHub Job Summary (true/false)"
+    required: false
+    default: "true"
+  endpoint:
+    description: "Onived batch triage endpoint URL"
+    required: false
+    default: "https://onived.org/api/triage"
+
+outputs:
+  kev-count:
+    description: "Number of matched CISA KEV vulnerabilities"
+    value: ${{ steps.triage.outputs.kev-count }}
+  p0-count:
+    description: "Number of P0_EMERGENCY CVEs"
+    value: ${{ steps.triage.outputs.p0-count }}
+  matched-count:
+    description: "Total matched CVEs in Onived"
+    value: ${{ steps.triage.outputs.matched-count }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run Onived CVE Triage
+      id: triage
+      shell: bash
+      env:
+        INPUT_CVES: ${{ inputs.cves }}
+        INPUT_FILE: ${{ inputs.file }}
+        INPUT_SBOM: ${{ inputs.sbom }}
+        INPUT_FAIL_ON_KEV: ${{ inputs.fail-on-kev }}
+        INPUT_FAIL_MIN_SCORE: ${{ inputs.fail-min-score }}
+        INPUT_WRITE_SUMMARY: ${{ inputs.write-summary }}
+        INPUT_ENDPOINT: ${{ inputs.endpoint }}
+      run: |
+        ARGS=(--write-github-output --endpoint "$INPUT_ENDPOINT")
+        [ -n "$INPUT_CVES" ] && ARGS+=(--cves "$INPUT_CVES")
+        [ -n "$INPUT_FILE" ] && ARGS+=(--file "$INPUT_FILE")
+        [ -n "$INPUT_SBOM" ] && ARGS+=(--sbom "$INPUT_SBOM")
+        [ "$INPUT_FAIL_ON_KEV" = "true" ] && ARGS+=(--fail-on-kev)
+        [ -n "$INPUT_FAIL_MIN_SCORE" ] && [ "$INPUT_FAIL_MIN_SCORE" != "0" ] && ARGS+=(--fail-min-score "$INPUT_FAIL_MIN_SCORE")
+        [ "$INPUT_WRITE_SUMMARY" = "true" ] && ARGS+=(--write-summary)
+        python3 "${{ github.action_path }}/onived_triage.py" "${ARGS[@]}"
