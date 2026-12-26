@@ -63,6 +63,7 @@ Onived exposes a public, stateless Streamable HTTP MCP server (`/.well-known/mcp
 Tools exposed: `lookup_cve`, `search_cves`, `get_threat_radar`, `get_exploit_chains`, `batch_triage_cves`.
 
 - **Threat Radar (Pre-KEV Early Warnings):** https://onived.org/radar/
+- **Live Daily Threat Feeds:** https://github.com/abhishekaryan23/onived-threat-feeds
 - **OpenAPI 3.1 Spec:** https://onived.org/openapi.json
 - **Agent Directory (`llms.txt`):** https://onived.org/llms.txt
 
